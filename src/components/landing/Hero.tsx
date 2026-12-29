@@ -71,7 +71,11 @@ export function Hero() {
                 $
               </span>
               <code>{INSTALL}</code>
-              <button type="button" onClick={handleCopy} aria-label="复制安装命令">
+              <button
+                type="button"
+                onClick={handleCopy}
+                aria-label={copied ? "已复制安装命令" : "复制安装命令"}
+              >
                 {copied ? <CheckIcon size={15} /> : <CopyIcon size={15} />}
                 <span aria-live="polite">{copied ? "已复制" : "复制"}</span>
               </button>

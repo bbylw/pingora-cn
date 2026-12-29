@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { searchShortcut } from "../../lib/platform";
 import { Link } from "../../lib/router";
 import { copyText } from "../../lib/copy";
 import { phases } from "../../data/phases";
@@ -88,7 +89,7 @@ export function DocsPreview() {
               </span>
               <span className="doc-window__search">
                 搜索章节、阶段、crate…
-                <kbd>⌘K</kbd>
+                <kbd>{searchShortcut}</kbd>
               </span>
               <span className="doc-window__pill">v0.9.0</span>
             </div>
@@ -237,7 +238,11 @@ export function CtaSection() {
             $
           </span>
           <code>{INSTALL}</code>
-          <button type="button" onClick={handleCopy} aria-label="复制安装命令">
+          <button
+            type="button"
+            onClick={handleCopy}
+            aria-label={copied ? "已复制安装命令" : "复制安装命令"}
+          >
             {copied ? <CheckIcon size={15} /> : <CopyIcon size={15} />}
             <span aria-live="polite">{copied ? "已复制" : "复制"}</span>
           </button>

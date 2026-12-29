@@ -268,6 +268,8 @@ export function getToc(doc: DocEntry): TocItem[] {
   }
 
   const toc: TocItem[] = [];
+  if (doc.kind === "lifecycle") toc.push({ id: "phase-explorer", text: "互动：十五个阶段" });
+  if (doc.kind === "failover") toc.push({ id: "failover-bench", text: "互动：故障演练" });
   blocks.forEach((block, index) => {
     if (block.t === "h") toc.push({ id: sectionId(index), text: block.text });
   });

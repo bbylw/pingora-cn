@@ -1,19 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useRoute } from "../lib/router";
 import { Brand } from "./ui/Logo";
 import { CloseIcon, GitHubIcon, MenuIcon } from "./ui/Icons";
 
 const links = [
-  { label: "能力", to: "/#capabilities" },
-  { label: "故障演练", to: "/#bench" },
+  { label: "能力", to: "/#capabilities", section: "capabilities" },
+  { label: "故障演练", to: "/#bench", section: "bench" },
   { label: "文档", to: "/docs" },
-  { label: "版本", to: "/#releases" },
+  { label: "版本", to: "/#releases", section: "releases" },
 ];
+
+const SECTIONS = ["capabilities", "bench", "releases"];
 
 export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState("");
   const route = useRoute();
+  const burgerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const wasOpen = useRef(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 14);
@@ -22,22 +28,82 @@ export function SiteHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Highlight the nav item whose section currently sits under the header.
+  useEffect(() => {
+    if (route.path !== "/") {
+      setActiveSection("");
+      return;
+    }
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const marker = Math.min(180, window.innerHeight * 0.32);
+      let current = "";
+      for (const id of SECTIONS) {
+        const node = document.getElementById(id);
+        if (node && node.getBoundingClientRect().top <= marker) current = id;
+      }
+      const atBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      if (atBottom) current = "releases";
+      setActiveSection(current);
+    };
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [route.path]);
+
   useEffect(() => {
     setOpen(false);
   }, [route.path, route.hash]);
 
   useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previous;
-    };
+    if (open) {
+      wasOpen.current = true;
+      const menu = menuRef.current;
+      menu?.querySelector<HTMLElement>("a, button")?.focus();
+      const onKey = (event: KeyboardEvent) => {
+        if (event.key === "Escape") {
+          setOpen(false);
+          return;
+        }
+        if (event.key !== "Tab" || !menu) return;
+        const items = Array.from(
+          menu.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"),
+        );
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (!first || !last) return;
+        const current = document.activeElement;
+        if (event.shiftKey && (current === first || !menu.contains(current))) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && current === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      };
+      document.addEventListener("keydown", onKey);
+      const previous = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.removeEventListener("keydown", onKey);
+        document.body.style.overflow = previous;
+      };
+    }
+    if (wasOpen.current) {
+      wasOpen.current = false;
+      burgerRef.current?.focus();
+    }
+    return undefined;
   }, [open]);
 
   return (
@@ -49,11 +115,20 @@ export function SiteHeader() {
             <span className="version-tag">v0.9.0</span>
           </div>
           <nav className="site-head__nav" aria-label="页面导航">
-            {links.map((item) => (
-              <Link key={item.to} to={item.to}>
-                {item.label}
-              </Link>
-            ))}
+            {links.map((item) => {
+              const active =
+                Boolean(item.section) && route.path === "/" && activeSection === item.section;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={active ? "is-active" : ""}
+                  aria-current={active ? "location" : undefined}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
           <div className="site-head__actions">
             <a
@@ -69,6 +144,7 @@ export function SiteHeader() {
               快速开始
             </Link>
             <button
+              ref={burgerRef}
               className="head-burger"
               type="button"
               aria-label={open ? "关闭菜单" : "打开菜单"}
@@ -82,10 +158,15 @@ export function SiteHeader() {
         </div>
       </header>
 
-      <div id="mobile-menu" className={`mobile-menu ${open ? "is-open" : ""}`} hidden={!open}>
+      <div
+        id="mobile-menu"
+        ref={menuRef}
+        className={`mobile-menu ${open ? "is-open" : ""}`}
+        hidden={!open}
+      >
         <nav className="mobile-menu__nav" aria-label="移动端导航">
           {links.map((item, index) => (
-            <Link key={item.to} to={item.to} style={{ transitionDelay: `${index * 35}ms` }}>
+            <Link key={item.to} to={item.to}>
               <span className="mobile-menu__no">0{index + 1}</span>
               <span>{item.label}</span>
             </Link>

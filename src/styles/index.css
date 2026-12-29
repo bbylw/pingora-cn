@@ -120,6 +120,12 @@ svg {
   padding-block: clamp(68px, 8.5vw, 130px);
 }
 
+.section[id],
+.bench-sec,
+.release-band {
+  scroll-margin-top: 80px;
+}
+
 .sr-only {
   position: absolute !important;
   width: 1px;
@@ -479,11 +485,13 @@ svg {
   transition: transform 0.2s;
 }
 
-.site-head__nav a:hover {
+.site-head__nav a:hover,
+.site-head__nav a.is-active {
   color: var(--ink);
 }
 
-.site-head__nav a:hover::after {
+.site-head__nav a:hover::after,
+.site-head__nav a.is-active::after {
   transform: scale(1);
 }
 
@@ -532,6 +540,37 @@ svg {
 
 .mobile-menu[hidden] {
   display: none;
+}
+
+.mobile-menu.is-open .mobile-menu__nav a {
+  animation: menu-item-in 0.36s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.mobile-menu.is-open .mobile-menu__nav a:nth-child(2) {
+  animation-delay: 45ms;
+}
+
+.mobile-menu.is-open .mobile-menu__nav a:nth-child(3) {
+  animation-delay: 90ms;
+}
+
+.mobile-menu.is-open .mobile-menu__nav a:nth-child(4) {
+  animation-delay: 135ms;
+}
+
+.mobile-menu.is-open .mobile-menu__foot {
+  animation: menu-item-in 0.4s 0.18s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes menu-item-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-10px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .mobile-menu__nav {
@@ -2706,7 +2745,7 @@ svg {
   overflow: hidden;
   color: transparent;
   font-family: var(--font-sans);
-  font-size: clamp(56px, 14.5vw, 214px);
+  font-size: clamp(56px, 20vw, 290px);
   font-weight: 800;
   line-height: 0.82;
   letter-spacing: -0.055em;
@@ -2779,6 +2818,17 @@ svg {
   --accent-soft: rgba(208, 69, 23, 0.1);
 }
 
+/* Command chips follow the reading theme instead of staying dark. */
+.docs-shell[data-theme="paper"] .install-line {
+  background: var(--panel);
+  border-color: var(--line-2);
+  color: var(--ink-2);
+}
+
+.docs-shell[data-theme="paper"] .install-line button {
+  background: var(--bg);
+}
+
 .docs-head {
   position: sticky;
   top: 0;
@@ -2787,6 +2837,26 @@ svg {
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(14px);
+}
+
+.docs-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.docs-progress span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  will-change: transform;
 }
 
 .docs-head__inner {
@@ -3138,6 +3208,22 @@ svg {
 
 .docs-content {
   min-width: 0;
+}
+
+.docs-view {
+  min-width: 0;
+  animation: docs-view-in 0.34s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes docs-view-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .docs-toc {
@@ -3782,6 +3868,10 @@ svg {
 
 .doc-embed {
   margin-top: 34px;
+}
+
+.doc-embed[id] {
+  scroll-margin-top: 88px;
 }
 
 .embed-caption {
@@ -5662,6 +5752,14 @@ i[data-badge="默认实现"] {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .topo-row {
+    gap: 10px;
+  }
+
+  .topo-card {
+    padding: 14px 12px;
+  }
+
   .crates-tools {
     align-items: stretch;
   }
@@ -5772,7 +5870,7 @@ i[data-badge="默认实现"] {
   }
 
   .site-foot__mark {
-    font-size: clamp(48px, 18.5vw, 128px);
+    font-size: clamp(48px, 19.5vw, 134px);
     letter-spacing: -0.045em;
     margin-top: 4px;
   }
@@ -6142,6 +6240,14 @@ i[data-badge="默认实现"] {
     display: none;
   }
 
+  .topo-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .topo-card p {
+    font-size: 11px;
+  }
+
   .crates-filters button {
     font-size: 11.5px;
     padding: 5px 9px;
@@ -6174,6 +6280,10 @@ i[data-badge="默认实现"] {
 @media (max-width: 380px) {
   .hero-title {
     font-size: 36px;
+  }
+
+  .topo-row {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .brand__word {

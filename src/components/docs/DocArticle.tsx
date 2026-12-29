@@ -18,7 +18,7 @@ export function DocArticle({ doc }: { doc: DocEntry }) {
       ) : null}
 
       {doc.kind === "failover" ? (
-        <div className="doc-embed doc-embed--bench">
+        <div className="doc-embed doc-embed--bench" id="failover-bench">
           <FailoverBench variant="doc" />
           <p className="embed-caption">
             切换「健康检查」或点「发送请求」，观察轮询如何避开不可达节点；关闭健康检查后，127.0.0.1:343

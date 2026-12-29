@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { adjacentDocs, docGroups, type DocEntry, type TocItem } from "../../data/docs";
 import { Link, navigate, usePageMeta, useRoute } from "../../lib/router";
+import { searchShortcut } from "../../lib/platform";
 import { Brand } from "../ui/Logo";
 import { CloseIcon, GitHubIcon, MenuIcon, MoonIcon, SearchIcon, SunIcon } from "../ui/Icons";
 import { SearchDialog } from "./SearchDialog";
@@ -165,6 +166,11 @@ export function DocsLayout({
   const route = useRoute();
   const [navOpen, setNavOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const sideRef = useRef<HTMLElement | null>(null);
+  const drawerPanelRef = useRef<HTMLDivElement | null>(null);
+  const drawerBtnRef = useRef<HTMLButtonElement | null>(null);
+  const drawerWasOpen = useRef(false);
+  const progressRef = useRef<HTMLSpanElement | null>(null);
   const [theme, setTheme] = useState<Theme>(() => {
     try {
       return window.localStorage.getItem("pingora-docs-theme") === "paper" ? "paper" : "night";
@@ -212,9 +218,36 @@ export function DocsLayout({
   }, []);
 
   useEffect(() => {
-    if (!navOpen) return;
+    if (!navOpen) {
+      if (drawerWasOpen.current) {
+        drawerWasOpen.current = false;
+        drawerBtnRef.current?.focus();
+      }
+      return;
+    }
+    drawerWasOpen.current = true;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setNavOpen(false);
+      if (event.key === "Escape") {
+        setNavOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const panel = drawerPanelRef.current;
+      if (!panel) return;
+      const items = Array.from(
+        panel.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"),
+      );
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first || !last) return;
+      const current = document.activeElement;
+      if (event.shiftKey && (current === first || !panel.contains(current))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && current === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener("keydown", onKey);
     const previous = document.body.style.overflow;
@@ -225,12 +258,49 @@ export function DocsLayout({
     };
   }, [navOpen]);
 
+  // Keep the active chapter visible inside the sticky sidebar.
+  useEffect(() => {
+    const side = sideRef.current;
+    if (!side || side.clientHeight === 0) return;
+    const active = side.querySelector<HTMLElement>(".docs-nav a.is-active");
+    if (!active) return;
+    const box = side.getBoundingClientRect();
+    const item = active.getBoundingClientRect();
+    if (item.top < box.top + 16) side.scrollTop -= box.top + 16 - item.top;
+    else if (item.bottom > box.bottom - 16) side.scrollTop += item.bottom - (box.bottom - 16);
+  }, [doc.path]);
+
+  // Reading progress rail under the sticky header.
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const bar = progressRef.current;
+      if (!bar) return;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const value = max > 12 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      bar.style.transform = `scaleX(${value.toFixed(4)})`;
+    };
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [route.path, route.hash]);
+
   return (
     <div className="docs-shell" data-theme={theme} data-doc={doc.slug || "home"}>
       <header className="docs-head">
         <div className="docs-head__inner">
           <div className="docs-head__left">
             <button
+              ref={drawerBtnRef}
               type="button"
               className="docs-icon-btn docs-menu-btn"
               aria-label="打开文档目录"
@@ -253,11 +323,11 @@ export function DocsLayout({
             type="button"
             className="docs-search-btn"
             onClick={() => setSearchOpen(true)}
-            aria-label="搜索文档（Command K）"
+            aria-label={`搜索文档（${searchShortcut}）`}
           >
             <SearchIcon size={16} />
             <span>搜索文档…</span>
-            <kbd>⌘K</kbd>
+            <kbd>{searchShortcut}</kbd>
           </button>
 
           <div className="docs-head__actions">
@@ -285,10 +355,13 @@ export function DocsLayout({
             </Link>
           </div>
         </div>
+        <div className="docs-progress" aria-hidden="true">
+          <span ref={progressRef} />
+        </div>
       </header>
 
       <div className="docs-body">
-        <aside className="docs-side" aria-label="文档目录">
+        <aside className="docs-side" aria-label="文档目录" ref={sideRef}>
           <SidebarContent path={doc.path} />
         </aside>
 
@@ -301,6 +374,7 @@ export function DocsLayout({
               onClick={() => setNavOpen(false)}
             />
             <div
+              ref={drawerPanelRef}
               className="docs-drawer__panel"
               role="dialog"
               aria-modal="true"
@@ -326,8 +400,10 @@ export function DocsLayout({
         <div className={`docs-main ${toc.length === 0 ? "docs-main--wide" : ""}`}>
           <DocsTocContext.Provider value={{ toc, path: doc.path }}>
             <main id="main" className="docs-content">
-              {children}
-              <DocPager doc={doc} />
+              <div className="docs-view" key={doc.slug || "home"}>
+                {children}
+                <DocPager doc={doc} />
+              </div>
             </main>
           </DocsTocContext.Provider>
           {toc.length > 0 ? (
