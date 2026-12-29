@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { adjacentDocs, docGroups, type DocEntry, type TocItem } from "../../data/docs";
 import { Link, navigate, usePageMeta, useRoute } from "../../lib/router";
 import { searchShortcut } from "../../lib/platform";
@@ -190,14 +190,21 @@ export function DocsLayout({
     }
   }, [theme]);
 
-  useEffect(() => {
-    const meta = document.head.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", theme === "paper" ? "#f1eee4" : "#080a08");
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.head
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", theme === "paper" ? "#f1eee4" : "#080a08");
+    document.head
+      .querySelector('meta[name="color-scheme"]')
+      ?.setAttribute("content", theme === "paper" ? "light" : "dark");
   }, [theme]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     return () => {
+      delete document.documentElement.dataset.theme;
       document.head.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#080a08");
+      document.head.querySelector('meta[name="color-scheme"]')?.setAttribute("content", "dark");
     };
   }, []);
 
