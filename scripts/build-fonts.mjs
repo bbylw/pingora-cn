@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Builds the self-hosted Chinese serif subsets used by the site.
- * Re-run `pnpm fonts` after changing the copy in src/ or index.html.
+ * Builds the self-hosted Chinese sans subsets used by the site.
+ * Re-run `pnpm fonts` after changing any copy in src/ or index.html.
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -30,20 +30,21 @@ walk(join(root, "src"));
 for (const char of readFileSync(join(root, "index.html"), "utf8")) chars.add(char);
 
 for (let code = 0x20; code <= 0x7e; code += 1) chars.add(String.fromCodePoint(code));
-for (const char of "·—…“”‘’「」『』《》〈〉【】、，。；：！？（）→←≥≤×÷±°") chars.add(char);
+for (const char of "·—…“”‘’「」『』《》〈〉【】、，。；：！？（）→←↑↓≥≤×÷±°•") chars.add(char);
 
 const text = [...chars].join("");
 const charsetFile = "/tmp/pingora-cn-charset.txt";
 writeFileSync(charsetFile, text);
 
 const faces = [
-  { weight: 400, file: "NotoSerifCJK-Regular.ttc" },
-  { weight: 700, file: "NotoSerifCJK-Bold.ttc" },
+  { weight: 400, file: "NotoSansCJK-Regular.ttc" },
+  { weight: 700, file: "NotoSansCJK-Bold.ttc" },
+  { weight: 900, file: "NotoSansCJK-Black.ttc" },
 ];
 
 for (const face of faces) {
   const source = `/usr/share/fonts/opentype/noto/${face.file}`;
-  const target = join(outDir, `pingora-serif-sc-${face.weight}.woff2`);
+  const target = join(outDir, `pingora-sans-sc-${face.weight}.woff2`);
   execFileSync("pyftsubset", [
     source,
     "--font-number=2",
@@ -55,7 +56,7 @@ for (const face of faces) {
     `--output-file=${target}`,
   ]);
   console.log(
-    `pingora-serif-sc-${face.weight}.woff2`,
+    `pingora-sans-sc-${face.weight}.woff2`,
     `${Math.round(statSync(target).size / 1024)} KB`,
   );
 }

@@ -1,36 +1,47 @@
-import { CratesAtlas } from "./components/CratesAtlas";
-import { Ethos } from "./components/Ethos";
-import { FailoverLab } from "./components/FailoverLab";
-import { Footer } from "./components/Footer";
-import { Header } from "./components/Header";
-import { Hero } from "./components/Hero";
-import { Manual } from "./components/Manual";
-import { NumbersBand } from "./components/NumbersBand";
-import { PhaseExplorer } from "./components/PhaseExplorer";
-import { QuickStart } from "./components/QuickStart";
-import { Releases } from "./components/Releases";
-import { SectionRail } from "./components/SectionRail";
+import { useRoute, useScrollManager } from "./lib/router";
+import { LandingPage } from "./pages/LandingPage";
+import { DocsPage } from "./pages/DocsPage";
+import { NotFound } from "./pages/NotFound";
 
 export default function App() {
+  const route = useRoute();
+  useScrollManager(route);
+
+  let page = <LandingPage />;
+
+  if (route.path === "/docs") {
+    page = <DocsPage slug="" />;
+  } else if (route.path.startsWith("/docs/")) {
+    let slug = route.path.slice("/docs/".length);
+    if (slug.endsWith("/")) slug = slug.slice(0, -1);
+    try {
+      slug = decodeURIComponent(slug);
+    } catch {
+      /* keep raw slug for malformed input */
+    }
+    page = slug && !slug.includes("/") ? <DocsPage slug={slug} /> : <NotFound />;
+  } else if (route.path !== "/") {
+    page = <NotFound />;
+  }
+
   return (
     <>
-      <a className="skip-link" href="#main">
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(event) => {
+          event.preventDefault();
+          const node = document.getElementById("main");
+          if (node) {
+            node.setAttribute("tabindex", "-1");
+            node.focus({ preventScroll: false });
+            node.scrollIntoView({ block: "start" });
+          }
+        }}
+      >
         跳到正文
       </a>
-      <Header />
-      <SectionRail />
-      <main id="main">
-        <Hero />
-        <Ethos />
-        <NumbersBand />
-        <PhaseExplorer />
-        <FailoverLab />
-        <CratesAtlas />
-        <QuickStart />
-        <Manual />
-        <Releases />
-      </main>
-      <Footer />
+      {page}
     </>
   );
 }

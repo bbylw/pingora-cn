@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { highlight } from "sugar-high";
 import { copyText } from "../lib/copy";
+import { CheckIcon, CopyIcon } from "./ui/Icons";
 
 export type CodeLang = "rust" | "toml" | "yaml" | "shell" | "ini" | "text";
 
@@ -11,6 +12,15 @@ const langMap: Record<CodeLang, "rust" | "toml" | "yaml" | "shell" | "plaintext"
   shell: "shell",
   ini: "plaintext",
   text: "plaintext",
+};
+
+const langTags: Record<CodeLang, string> = {
+  rust: "RUST",
+  toml: "TOML",
+  yaml: "YAML",
+  shell: "SHELL",
+  ini: "CONF",
+  text: "TEXT",
 };
 
 function escapeHtml(value: string) {
@@ -28,11 +38,12 @@ type CodeBlockProps = {
 export function CodeBlock({
   code,
   lang = "rust",
-  label = "Rust",
+  label,
   className = "",
   compact = false,
 }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
+  const timer = useRef<number | null>(null);
   const clean = useMemo(() => code.replace(/\n$/, ""), [code]);
   const html = useMemo(() => {
     try {
@@ -42,33 +53,46 @@ export function CodeBlock({
     }
   }, [clean, lang]);
 
+  useEffect(() => {
+    return () => {
+      if (timer.current) window.clearTimeout(timer.current);
+    };
+  }, []);
+
   const handleCopy = async () => {
     try {
       await copyText(clean);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
+      if (timer.current) window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setCopied(false), 1600);
     } catch {
       setCopied(false);
     }
   };
 
+  const caption = label ?? langTags[lang];
+
   return (
-    <div className={`codeblock ${compact ? "codeblock--compact" : ""} ${className}`}>
+    <div className={`codeblock ${compact ? "codeblock--compact" : ""} ${className}`.trim()}>
       <div className="codeblock__bar">
         <span className="codeblock__label">
           <i aria-hidden="true" />
-          {label}
+          {caption}
         </span>
-        <button
-          className="copy-btn"
-          type="button"
-          onClick={handleCopy}
-          aria-label={`复制 ${label}`}
-        >
-          <span aria-live="polite">{copied ? "已复制" : "复制"}</span>
-        </button>
+        <span className="codeblock__meta">
+          <span className="codeblock__lang">{langTags[lang]}</span>
+          <button
+            className="codeblock__copy"
+            type="button"
+            onClick={handleCopy}
+            aria-label={`复制 ${caption}`}
+          >
+            {copied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
+            <span aria-live="polite">{copied ? "已复制" : "复制"}</span>
+          </button>
+        </span>
       </div>
-      <pre className="codeblock__pre" tabIndex={0} aria-label={`${label} 代码`}>
+      <pre className="codeblock__pre" tabIndex={0} aria-label={`${caption} 代码`}>
         <code dangerouslySetInnerHTML={{ __html: html }} />
       </pre>
     </div>
